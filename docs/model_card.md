@@ -1,12 +1,10 @@
 # Model Card
 
-> Scaffold for Sprint 3 — do not implement before this sprint.
-> Minimalną Model Card wypełnia zespół w Sprincie 3, a aktualizuje w Sprincie 6.
-
 ## Model
 
 - Typ modelu i jego wersja (alias `production` w W&B): Regresja logistyczna (`baseline_logreg`), wersja v0 alias `production`.
 - Data utworzenia i autor runu: 26.11.2026 autor: s30524
+- Dlaczego ten model: F1 prawie równe najlepszemu AutoGluonowi (0,385 vs 0,388), a artefakt ma 9 KB zamiast 390 MB i przewiduje 5× szybciej. Szczegóły w [ADR-2].
 
 ## Przeznaczenie
 
