@@ -22,3 +22,9 @@ class PredictRequest(BaseModel):
     TrafficType: int
     VisitorType: Literal["Returning_Visitor", "New_Visitor", "Other"]
     Weekend: bool
+
+
+class PredictResponse(BaseModel):
+    label: int
+    probability: float
+    model_version: str
