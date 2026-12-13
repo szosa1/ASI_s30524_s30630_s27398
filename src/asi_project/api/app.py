@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from secrets import compare_digest
+from typing import Annotated
 
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 
 from asi_project.api.schemas import PredictRequest, PredictResponse
 from asi_project.api.settings import Settings
@@ -10,6 +12,13 @@ from asi_project.model_package import load_model_package
 
 settings = Settings()
 model = {}
+
+
+def verify_api_key(
+    api_key: Annotated[str | None, Header(alias="X-API-Key")] = None,
+) -> None:
+    if not api_key or not compare_digest(api_key.encode(), settings.api_key.encode()):
+        raise HTTPException(status_code=401, detail="Invalid API key")
 
 
 @asynccontextmanager
@@ -28,7 +37,11 @@ def healthz():
     return {"status": "ok", "model_version": model["version"], "persistence": settings.persistence}
 
 
-@app.post("/predict", response_model=PredictResponse)
+@app.post(
+    "/predict",
+    response_model=PredictResponse,
+    dependencies=[Depends(verify_api_key)],
+)
 def predict(request: PredictRequest):
     X = normalize_input(pd.DataFrame([request.model_dump()]))
     label = int(model["package"].model.predict(X)[0])
