@@ -1,3 +1,5 @@
+import json
+import logging
 from contextlib import asynccontextmanager
 from secrets import compare_digest
 from typing import Annotated
@@ -18,6 +20,16 @@ from asi_project.model_package import load_model_package
 
 settings = Settings()
 model = {}
+
+
+logger = logging.getLogger("asi_project.api")
+logger.setLevel(logging.INFO)
+
+handler = logging.StreamHandler()
+handler.setFormatter(logging.Formatter("%(message)s"))
+
+logger.addHandler(handler)
+logger.propagate = False
 
 
 def verify_api_key(
@@ -75,4 +87,17 @@ def predict(request: PredictRequest):
         probability=probability,
         model_version=model["version"],
     )
+
+    logger.info(
+        json.dumps(
+            {
+                "event": "prediction",
+                "label": label,
+                "probability": probability,
+                "model_version": model["version"],
+                "persistence": settings.persistence,
+            }
+        )
+    )
+
     return {"label": label, "probability": probability, "model_version": model["version"]}
