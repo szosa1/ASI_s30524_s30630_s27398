@@ -5,6 +5,12 @@ from typing import Annotated
 import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException
 
+from asi_project.api.database import init_database
+from asi_project.api.repository import (
+    DisabledPredictionRepository,
+    PredictionRepository,
+    SqlPredictionRepository,
+)
 from asi_project.api.schemas import PredictRequest, PredictResponse
 from asi_project.api.settings import Settings
 from asi_project.data import normalize_input
@@ -26,7 +32,23 @@ async def lifespan(app: FastAPI):
     package = load_model_package(settings.model_dir)
     model["package"] = package
     model["version"] = f"{package.metadata['model_name']}@{package.metadata['git_sha'][:7]}"
-    yield
+
+    engine = None
+    repository: PredictionRepository
+
+    if settings.persistence == "sql":
+        engine = init_database(settings.database_url)
+        repository = SqlPredictionRepository(engine)
+    else:
+        repository = DisabledPredictionRepository()
+
+    app.state.repository = repository
+
+    try:
+        yield
+    finally:
+        if engine is not None:
+            engine.dispose()
 
 
 app = FastAPI(title="Online Shoppers API", lifespan=lifespan)
@@ -46,4 +68,11 @@ def predict(request: PredictRequest):
     X = normalize_input(pd.DataFrame([request.model_dump()]))
     label = int(model["package"].model.predict(X)[0])
     probability = float(model["package"].model.predict_proba(X)[0, 1])
+
+    app.state.repository.save(
+        payload=request.model_dump(),
+        label=label,
+        probability=probability,
+        model_version=model["version"],
+    )
     return {"label": label, "probability": probability, "model_version": model["version"]}
