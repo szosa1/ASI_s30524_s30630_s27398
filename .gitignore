@@ -43,3 +43,6 @@ venv/
 
 wandb/
 AutogluonModels/
+
+models/
+docker-data/
